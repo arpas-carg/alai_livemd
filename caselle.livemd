@@ -1,0 +1,145 @@
+<!-- livebook:{"default_language":"python","persist_outputs":true} -->
+
+# Caselle
+
+```elixir
+Mix.install([
+  {:pythonx, "~> 0.4.2"},
+  {:xml_builder, "~> 2.4"},
+  {:kino_pythonx, "~> 0.1.0"}
+])
+```
+
+```pyproject.toml
+[project]
+name = "project"
+version = "0.0.0"
+requires-python = "==3.11.*"
+dependencies = ['ezdxf']
+```
+
+## Section
+
+```elixir
+defmodule Rettangolo do
+  defstruct x: 0, y: 0, base: 10, altezza: 5
+
+  def to_polyline(%Rettangolo{x: x, y: y, base: b, altezza: h}) do
+    [
+      {x, y},
+      {x + b, y},
+      {x + b, y + h},
+      {x, y + h},
+      {x, y} # chiusura polilinea
+    ]
+  end
+
+  def to_map(%Rettangolo{} = r), do: Map.from_struct(r)
+end
+
+defmodule Polyline do
+  defstruct vertici: []
+
+  def to_map(%Polyline{vertici: v}) do
+    Enum.map(v, fn {x, y} -> %{"x" => x, "y" => y} end)
+  end
+end
+
+defmodule Griglia do
+  defstruct rettangoli: []
+
+  # Reduce: calcola tutte le polilinee
+  def to_polylines(%Griglia{rettangoli: rettangoli}) do
+    Enum.map(rettangoli, &Rettangolo.to_polyline/1)
+  end
+
+  # Convert: mappe pronte per Python
+  def to_python_maps(%Griglia{} = g) do
+    g
+    |> to_polylines()
+   # |> Enum.map(fn poly -> Enum.map(poly, fn {x, y} -> %{"x" => x, "y" => y} end) end)
+  end
+
+  # Export diretto per Python
+  def to_python(%Griglia{} = g) do
+    Pythonx.encode!(to_python_maps(g))
+  end
+end
+
+```
+
+<!-- livebook:{"output":true} -->
+
+```
+{:module, Griglia, <<70, 79, 82, 49, 0, 0, 14, ...>>, {:to_python, 1}}
+```
+
+```elixir
+r1 = %Rettangolo{x: 0, y: 0}
+r2 = %Rettangolo{x: 15, y: 0}
+griglia = %Griglia{rettangoli: [r1, r2]}
+
+v=
+Griglia.to_polylines(griglia)
+|> Enum.map(fn poly -> Enum.map(poly, fn {x, y} -> %{"x" => x, "y" => y} end) end)
+
+```
+
+<!-- livebook:{"output":true} -->
+
+```
+[
+  [
+    %{"x" => 0, "y" => 0},
+    %{"x" => 10, "y" => 0},
+    %{"x" => 10, "y" => 5},
+    %{"x" => 0, "y" => 5},
+    %{"x" => 0, "y" => 0}
+  ],
+  [
+    %{"x" => 15, "y" => 0},
+    %{"x" => 25, "y" => 0},
+    %{"x" => 25, "y" => 5},
+    %{"x" => 15, "y" => 5},
+    %{"x" => 15, "y" => 0}
+  ]
+]
+```
+
+```elixir
+data_for_python_in_elixir = Pythonx.encode!(v)
+```
+
+<!-- livebook:{"output":true} -->
+
+```
+[[{b'x': 0, b'y': 0}, {b'x': 10, b'y': 0}, {b'x': 10, b'y': 5}, {b'x': 0, b'y': 5}, {b'x': 0, b'y': 0}], [{b'x': 15, b'y': 0}, {b'x': 25, b'y': 0}, {b'x': 25, b'y': 5}, {b'x': 15, b'y': 5}, {b'x': 15, b'y': 0}]]
+```
+
+```python
+d = data_for_python_in_elixir
+d[0]
+```
+
+<!-- livebook:{"output":true} -->
+
+```
+[{b'x': 0, b'y': 0}, {b'x': 10, b'y': 0}, {b'x': 10, b'y': 5}, {b'x': 0, b'y': 5}, {b'x': 0, b'y': 0}]
+```
+
+```python
+import ezdxf
+
+# lista di polilinee (ogni polilinea è lista di dict {"x":.., "y":..}) già calcolata in Elixir
+polylines = data_for_python_in_elixir
+
+doc = ezdxf.new()
+msp = doc.modelspace()
+
+for poly in polylines:
+    points = [(v["x"], v["y"]) for v in poly]  # converti dict in tuple
+    msp.add_lwpolyline(points)
+
+doc.saveas(r"c:\_carg\griglia.dxf")
+
+```

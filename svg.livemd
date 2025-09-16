@@ -1,0 +1,214 @@
+<!-- livebook:{"app_settings":{"access_type":"public","output_type":"rich","slug":"prova"},"persist_outputs":true} -->
+
+# svg
+
+```elixir
+Mix.install([
+  {:elaixir, "~> 0.1.6"},
+  {:xml_builder, "~> 2.4"}
+])
+```
+
+## Protocollo
+
+```elixir
+defprotocol Symbolize do
+  @fallback_to_any true
+  def to_svg(feature)
+
+  @fallback_to_any true
+  def to_string(feature)
+end
+
+```
+
+<!-- livebook:{"output":true} -->
+
+```
+{:module, Symbolize, <<70, 79, 82, 49, 0, 0, 19, ...>>, {:__protocol__, 1}}
+```
+
+## Section
+
+```elixir
+alias Elaixir.Coordinate.GradiSessagesimali, as: GS
+alias Elaixir.Coordinate.PuntoGS
+alias Elaixir.Reticoli.Ctr10
+alias Elaixir.Reticoli.QuadroIgm50Sardegna
+```
+
+<!-- livebook:{"output":true} -->
+
+```
+Elaixir.Reticoli.QuadroIgm50Sardegna
+```
+
+```elixir
+cella = QuadroIgm50Sardegna.get_igm_validi() |> hd()
+{igm, x, y, ix, iy} = QuadroIgm50Sardegna.elabora_dammi_10_punti(cella)
+```
+
+<!-- livebook:{"output":true} -->
+
+```
+{"572", %Elaixir.Coordinate.GradiSessagesimali{gradi: 8, minuti: 20, secondi: 0},
+ %Elaixir.Coordinate.GradiSessagesimali{gradi: 38, minuti: 48, secondi: 0},
+ %Elaixir.Coordinate.GradiSessagesimali{gradi: 0, minuti: 5, secondi: 0},
+ %Elaixir.Coordinate.GradiSessagesimali{gradi: 0, minuti: 3, secondi: 0}}
+```
+
+```elixir
+Ctr10.vertici() |> Enum.reverse()
+```
+
+<!-- livebook:{"output":true} -->
+
+```
+[
+  [1, 2, 3, 4, 5],
+  [6, 7, 8, 9, 10],
+  [11, 12, 13, 14, 15],
+  [16, 17, 18, 19, 20],
+  [21, 22, 23, 24, 25]
+]
+```
+
+```elixir
+defmodule Griglia do
+  # genera matrice NxN di vertici come %{x: , y: }
+  def genera_vertici(n, v) do
+    for y <- 0..(n-1) do
+      for x <- 0..(n-1) do
+        {x, y, v}
+      end
+    end
+  end
+
+  # costruisce poligoni da matrice di vertici NxN
+  def poligoni(vertici) do
+    n = length(vertici) - 1  # numero di poligoni per lato
+
+    for i <- 0..(n-1), j <- 0..(n-1) do
+      v1 = vertici |> Enum.at(i)   |> Enum.at(j)
+      v2 = vertici |> Enum.at(i)   |> Enum.at(j+1)
+      v3 = vertici |> Enum.at(i+1) |> Enum.at(j+1)
+      v4 = vertici |> Enum.at(i+1) |> Enum.at(j)
+
+      [{i, j}, [v1, v2, v3, v4]]
+    end
+  end
+end
+
+```
+
+<!-- livebook:{"output":true} -->
+
+```
+{:module, Griglia, <<70, 79, 82, 49, 0, 0, 12, ...>>, {:poligoni, 1}}
+```
+
+```elixir
+defmodule Semaforo do
+  @type colore :: :rosso | :giallo | :verde
+
+  def azione(:rosso), do: "red"
+  def azione(:giallo), do: "yellow"
+  def azione(:verde), do: "green"
+end
+
+Semaforo.azione(:rosso)
+# => "Stop"
+
+```
+
+<!-- livebook:{"output":true} -->
+
+```
+"red"
+```
+
+```elixir
+defmodule Svg do
+  @callback show(showable :: String.t()) :: String.t()
+  
+  def new(contents, opts \\ []) do
+    x = opts[:x] || 900
+    y = opts[:y] || 600
+    
+    """
+    <svg width="#{x}" height="#{y}" xmlns="http://www.w3.org/2000/svg">
+      #{convert(contents)}
+    </svg>
+    """
+  end
+
+
+  def convert(contents) when is_list(contents) do
+    Enum.map(contents, &convert/1)
+  end
+  
+  def convert(contents) when is_struct(contents) do
+    contents.__struct__.show(contents)
+  end
+  
+end
+```
+
+<!-- livebook:{"output":true} -->
+
+```
+{:module, Svg, <<70, 79, 82, 49, 0, 0, 14, ...>>, {:convert, 1}}
+```
+
+```elixir
+defmodule Rect do
+  @behaviour Svg
+
+  defstruct x: 0, y: 0, width: 200, height: 150, fill: "black"
+
+  def show(rect) do
+    """
+     <rect 
+        width="#{rect.width}" 
+        height="#{rect.height}" 
+        x="#{rect.x}" 
+        y="#{rect.y}" 
+        fill="#{rect.fill}" />
+    """
+ end
+end
+```
+
+<!-- livebook:{"output":true} -->
+
+```
+{:module, Rect, <<70, 79, 82, 49, 0, 0, 15, ...>>, {:show, 1}}
+```
+
+```elixir
+rect_1 = %Rect{y: 100, fill: "red"}
+rect_2 = %Rect{x: 150, y: 200, fill: "blue"}
+```
+
+<!-- livebook:{"output":true} -->
+
+```
+%Rect{x: 150, y: 200, width: 200, height: 150, fill: "blue"}
+```
+
+```elixir
+  v = Griglia.genera_vertici(1,%Rect{y: 100, fill: "red"} )
+```
+
+<!-- livebook:{"output":true} -->
+
+```
+[[{0, 0, %Rect{x: 0, y: 100, width: 200, height: 150, fill: "red"}}]]
+```
+
+```elixir
+Svg.new([rect_1,rect_2], %{x: 500, y: 600})
+|> Kino.Image.new(:svg)
+```
+
+<!-- livebook:{"offset":3993,"stamp":{"token":"XCP.FWtmxKIwE15ScGFK-m-7mNTXJAba2-1qcON_06UpTnQwgjhQJfYFRrVHFaGHfiwHmJrI-SHPDUlmfXfhWGNOBSvcgX6vot6DwshQjbGeib5RDvqMKtWKGR60Ctx49ZKgU_Y9rSfg1n6mul4aaUPJiDczyFEuoUwiiUDGEq4RHMOzteXCEEDLziDTZo36Sbb1NB606H7wY_zjDmPif50lLtilQ0Ot1mFlQUXKdZyWIu-HB_mnsFvbwvJ2T-fLCi9dp5XARanq_pexl8AIMOczhl9KQYM","version":2}} -->

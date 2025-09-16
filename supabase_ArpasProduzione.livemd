@@ -1,0 +1,41 @@
+<!-- livebook:{"persist_outputs":true} -->
+
+# Supabase - Arpas Produzione
+
+```elixir
+Mix.install([
+  {:kino_db, "~> 0.3.0"},
+  {:postgrex, ">= 0.0.0"}
+])
+```
+
+## Supabase
+
+Il tipo di connessione usato è **"Session pooler Shared Pooler"**.
+Usato per connettersi tramite **"IPV4"**.
+
+Only recommended as an alternative to Direct Connection, when connecting via an IPv4 network.
+
+## Connessione ArpasProduzione
+
+<!-- livebook:{"attrs":"eyJjYWNlcnRmaWxlIjoiIiwiZGF0YWJhc2UiOiJwb3N0Z3JlcyIsImhvc3RuYW1lIjoiYXdzLTAtZXUtY2VudHJhbC0yLnBvb2xlci5zdXBhYmFzZS5jb20iLCJwYXNzd29yZF9zZWNyZXQiOiJTVVBBQkFTRV9DQVJHX1BBU1NXT1JEIiwicG9ydCI6NTQzMiwidHlwZSI6InBvc3RncmVzIiwidXNlX2lwdjYiOmZhbHNlLCJ1c2Vfc3NsIjpmYWxzZSwidXNlcm5hbWUiOiJwb3N0Z3Jlcy5sZnN1cWVyZnNiYmZ0bXpnZ3J0aCIsInZhcmlhYmxlIjoiY29ubjIifQ","chunks":null,"kind":"Elixir.KinoDB.ConnectionCell","livebook_object":"smart_cell"} -->
+
+```elixir
+opts = [
+  hostname: "aws-0-eu-central-2.pooler.supabase.com",
+  port: 5432,
+  username: "postgres.lfsuqerfsbbftmzggrth",
+  password: System.fetch_env!("LB_SUPABASE_CARG_PASSWORD"),
+  database: "postgres"
+]
+
+{:ok, conn2} = Kino.start_child({Postgrex, opts})
+```
+
+<!-- livebook:{"output":true} -->
+
+```
+{:ok, #PID<0.385.0>}
+```
+
+<!-- livebook:{"offset":1208,"stamp":{"token":"XCP.08XIuU3uKkQyeSUk0GsppsHDTDinjACDY9ggc28GTukAJGb3c2BI9g-wqlTwnUtcsDEuVyFL9k2KeAHDA7Zxx-i4ueJCMfydjWTOb-_6K_QObdhkYoxiwhXJOoFSHpNpqg","version":2}} -->
